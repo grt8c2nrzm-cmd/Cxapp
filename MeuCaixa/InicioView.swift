@@ -16,7 +16,7 @@ struct InicioView: View {
         let r = store.resumo(mes)
         let renda = store.dados.renda
         let pct = renda > 0 ? r.total / renda : 0
-        let corBarra: Color = pct > 0.85 ? .red : (pct > 0.6 ? .orange : .green)
+        let corBarra: Color = .primary
         let sobra = renda - r.total
 
         TelaBase(cor: Secao.inicio.cor, topo: {

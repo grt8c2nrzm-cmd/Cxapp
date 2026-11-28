@@ -33,8 +33,8 @@ struct TelaBase<Topo: View, Conteudo: View>: View {
 
     var body: some View {
         ZStack {
+            // Topo só em preto e branco: apenas o limão muda de cor.
             Color(.systemBackground).ignoresSafeArea()
-            cor.opacity(0.22).ignoresSafeArea()
             VStack(spacing: 0) {
                 topo
                     .padding(.top, 8)
@@ -42,8 +42,9 @@ struct TelaBase<Topo: View, Conteudo: View>: View {
                 List { conteudo }
                     .listStyle(.insetGrouped)
                     .scrollContentBackground(.hidden)
-                    .background(Color(.systemBackground))
+                    .background(Color(.systemGroupedBackground))
                     .clipShape(TopoArredondado(raio: 30))
+                    .ignoresSafeArea(edges: .bottom)
             }
         }
     }
