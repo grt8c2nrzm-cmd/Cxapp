@@ -15,20 +15,38 @@ jobs:
       - name: Instalar ferramentas
         run: brew install xcodegen ldid
 
-      - name: Gerar projeto Xcode
-        run: xcodegen generate
-
-      - name: Compilar (sem assinatura)
+      # 1) Tenta compilar completo (iPhone + widget + Apple Watch)
+      - name: Compilar com Apple Watch
+        id: completo
+        continue-on-error: true
         run: |
-          xcodebuild \
-            -project MeuCaixa.xcodeproj \
-            -scheme MeuCaixa \
-            -configuration Release \
-            -sdk iphoneos \
-            -destination 'generic/platform=iOS' \
-            -derivedDataPath build \
+          set -o pipefail
+          xcodegen generate --spec project.yml
+          xcodebuild -project MeuCaixa.xcodeproj -scheme MeuCaixa -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build
+            build 2>&1 | tee build-completo.log
+
+      - name: Erros da versão com Watch
+        if: steps.completo.outcome == 'failure'
+        run: grep -E "error:" build-completo.log | sort -u | head -40 || true
+
+      # 2) Se falhar, compila só iPhone + widget
+      - name: Compilar só iPhone (plano B)
+        id: iphone
+        if: steps.completo.outcome == 'failure'
+        run: |
+          set -o pipefail
+          rm -rf build MeuCaixa.xcodeproj
+          xcodegen generate --spec project-iphone.yml
+          xcodebuild -project MeuCaixa.xcodeproj -scheme MeuCaixa -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build 2>&1 | tee build-iphone.log
+
+      - name: Erros da versão só iPhone
+        if: failure() && steps.iphone.outcome == 'failure'
+        run: grep -E "error:" build-iphone.log | sort -u | head -40 || true
 
       - name: Empacotar os .ipa
         run: |
@@ -37,17 +55,16 @@ jobs:
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/MeuCaixa.app Payload/
 
-          # Grava o App Group em cada executável. O AltStore e o Sideloadly leem isso para o widget funcionar.
+          # Grava o App Group em cada executável (AltStore/Sideloadly leem isso para o widget funcionar)
           find Payload \( -name "*.app" -o -name "*.appex" \) -print0 | while IFS= read -r -d '' pacote; do
             exe=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$pacote/Info.plist")
             ldid -SConfig/grupo.entitlements "$pacote/$exe"
           done
 
-          # Versão completa, com o app do Apple Watch
-          zip -qry MeuCaixa-com-Watch.ipa Payload
-
-          # Versão só para iPhone (com o widget), sem o app do relógio
-          rm -rf Payload/MeuCaixa.app/Watch
+          if [ -d Payload/MeuCaixa.app/Watch ]; then
+            zip -qry MeuCaixa-com-Watch.ipa Payload
+            rm -rf Payload/MeuCaixa.app/Watch
+          fi
           zip -qry MeuCaixa.ipa Payload
 
       - uses: actions/upload-artifact@v4
@@ -56,3 +73,4 @@ jobs:
           path: |
             MeuCaixa.ipa
             MeuCaixa-com-Watch.ipa
+            build-*.log
