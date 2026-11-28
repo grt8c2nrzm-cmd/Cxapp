@@ -1,0 +1,57 @@
+name: MeuCaixa
+options:
+  bundleIdPrefix: com.pedro
+  deploymentTarget:
+    iOS: "26.0"
+    watchOS: "26.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "2"
+    CODE_SIGN_ENTITLEMENTS: Config/grupo.entitlements
+
+targets:
+  # App do iPhone
+  MeuCaixa:
+    type: application
+    platform: iOS
+    sources:
+      - MeuCaixa
+      - Shared
+    info:
+      path: Config/Info-MeuCaixa.plist
+      properties:
+        CFBundleDisplayName: Meu Caixa
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UIFileSharingEnabled: true
+        LSSupportsOpeningDocumentsInPlace: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pedro.meucaixa
+        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: MeuCaixaWidget
+
+  # Widget do iPhone (tela de início e de bloqueio)
+  MeuCaixaWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - MeuCaixaWidget
+      - Shared
+    info:
+      path: Config/Info-MeuCaixaWidget.plist
+      properties:
+        CFBundleDisplayName: Disponível
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pedro.meucaixa.widget
+        TARGETED_DEVICE_FAMILY: "1"
