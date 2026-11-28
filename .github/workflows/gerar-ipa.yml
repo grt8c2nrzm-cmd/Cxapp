@@ -13,7 +13,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Instalar ferramentas
-        run: brew install xcodegen ldid
+        run: brew install xcodegen
 
       # 1) Tenta compilar completo (iPhone + widget + Apple Watch)
       - name: Compilar com Apple Watch
@@ -55,10 +55,11 @@ jobs:
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/MeuCaixa.app Payload/
 
-          # Grava o App Group em cada executável (AltStore/Sideloadly leem isso para o widget funcionar)
-          find Payload \( -name "*.app" -o -name "*.appex" \) -print0 | while IFS= read -r -d '' pacote; do
-            exe=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$pacote/Info.plist")
-            ldid -SConfig/grupo.entitlements "$pacote/$exe"
+          # Grava o App Group (assinatura ad-hoc) para o AltStore/Sideloadly reconhecerem o widget.
+          # Se falhar, segue sem: o app funciona do mesmo jeito.
+          find Payload \( -name "*.appex" -o -name "*.app" \) -depth -print0 | while IFS= read -r -d '' pacote; do
+            codesign --force --sign - --entitlements Config/grupo.entitlements "$pacote" \
+              || echo "aviso: não consegui gravar entitlements em $pacote"
           done
 
           if [ -d Payload/MeuCaixa.app/Watch ]; then
