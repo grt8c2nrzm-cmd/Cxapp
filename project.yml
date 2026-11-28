@@ -2,20 +2,25 @@ name: MeuCaixa
 options:
   bundleIdPrefix: com.pedro
   deploymentTarget:
-    iOS: "16.0"
+    iOS: "26.0"
+    watchOS: "26.0"
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.0"
-    CURRENT_PROJECT_VERSION: "1"
+    MARKETING_VERSION: "1.1"
+    CURRENT_PROJECT_VERSION: "2"
+    CODE_SIGN_ENTITLEMENTS: Config/grupo.entitlements
+
 targets:
+  # App do iPhone
   MeuCaixa:
     type: application
     platform: iOS
     sources:
       - MeuCaixa
+      - Shared
     info:
-      path: MeuCaixa/Info.plist
+      path: Config/Info-MeuCaixa.plist
       properties:
         CFBundleDisplayName: Meu Caixa
         UILaunchScreen: {}
@@ -30,3 +35,60 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.pedro.meucaixa
         TARGETED_DEVICE_FAMILY: "1"
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    dependencies:
+      - target: MeuCaixaWidget
+      - target: MeuCaixaWatch
+
+  # Widget do iPhone (tela de início e de bloqueio)
+  MeuCaixaWidget:
+    type: app-extension
+    platform: iOS
+    sources:
+      - MeuCaixaWidget
+      - Shared
+    info:
+      path: Config/Info-MeuCaixaWidget.plist
+      properties:
+        CFBundleDisplayName: Disponível
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pedro.meucaixa.widget
+        TARGETED_DEVICE_FAMILY: "1"
+
+  # App do Apple Watch
+  MeuCaixaWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - MeuCaixaWatch
+      - Shared
+    info:
+      path: Config/Info-MeuCaixaWatch.plist
+      properties:
+        CFBundleDisplayName: Meu Caixa
+        WKApplication: true
+        WKCompanionAppBundleIdentifier: com.pedro.meucaixa
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pedro.meucaixa.watchkitapp
+    dependencies:
+      - target: MeuCaixaWatchWidget
+
+  # Complicação do Apple Watch (reaproveita o código do widget)
+  MeuCaixaWatchWidget:
+    type: app-extension
+    platform: watchOS
+    sources:
+      - MeuCaixaWidget
+      - Shared
+    info:
+      path: Config/Info-MeuCaixaWatchWidget.plist
+      properties:
+        CFBundleDisplayName: Disponível
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.pedro.meucaixa.watchkitapp.widget
