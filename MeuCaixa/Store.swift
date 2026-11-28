@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import WidgetKit
 
 /// Guarda todos os dados em um arquivo JSON na pasta Documentos do app
 /// (visível no app Arquivos > No meu iPhone > Meu Caixa).
@@ -41,6 +42,17 @@ final class Store: ObservableObject {
         } catch {
             print("Erro ao salvar: \(error)")
         }
+        publicarSnapshot()
+    }
+
+    /// Grava o resumo do mês atual para o widget e envia ao Apple Watch.
+    func publicarSnapshot() {
+        let m = Mes.atual
+        let s = SnapshotFinanceiro(renda: dados.renda, gasto: resumo(m).total,
+                                   mesTitulo: m.titulo, ym: m.ym, atualizadoEm: Date())
+        Compartilhado.gravar(s)
+        WidgetCenter.shared.reloadAllTimelines()
+        ConectividadeWatch.shared.enviar(s)
     }
 
     // MARK: Backup

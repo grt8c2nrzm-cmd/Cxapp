@@ -205,12 +205,6 @@ extension Cartao {
     var cor: Color { coresCartao[abs(corIndex) % coresCartao.count] }
 }
 
-extension Double {
-    var brl: String {
-        self.formatted(.currency(code: "BRL").locale(Locale(identifier: "pt_BR")))
-    }
-}
-
 func parseValor(_ s: String) -> Double? {
     var t = s.trimmingCharacters(in: .whitespaces)
     if t.isEmpty { return nil }

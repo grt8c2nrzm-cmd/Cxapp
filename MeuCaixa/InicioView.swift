@@ -78,6 +78,9 @@ struct InicioView: View {
             }
             .padding(.horizontal, 52)
             .padding(.top, 8)
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Gasto em relação à renda do mês")
+            .accessibilityValue("\(Int((min(max(pct, 0), 1) * 100).rounded())) por cento")
 
             HStack {
                 Text("R$ 0")
