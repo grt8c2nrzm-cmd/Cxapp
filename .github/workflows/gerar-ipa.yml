@@ -7,12 +7,13 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    # Xcode 27. Se o job ficar parado em "Waiting for a runner", troque a linha abaixo por: runs-on: macos-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v4
 
-      - name: Instalar XcodeGen
-        run: brew install xcodegen
+      - name: Instalar ferramentas
+        run: brew install xcodegen ldid
 
       - name: Gerar projeto Xcode
         run: xcodegen generate
@@ -29,13 +30,29 @@ jobs:
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build
 
-      - name: Empacotar .ipa
+      - name: Empacotar os .ipa
         run: |
+          set -e
+          rm -rf Payload
           mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/MeuCaixa.app Payload/
-          zip -qr MeuCaixa.ipa Payload
+
+          # Grava o App Group em cada executável. O AltStore e o Sideloadly leem isso para o widget funcionar.
+          find Payload \( -name "*.app" -o -name "*.appex" \) -print0 | while IFS= read -r -d '' pacote; do
+            exe=$(/usr/libexec/PlistBuddy -c "Print :CFBundleExecutable" "$pacote/Info.plist")
+            ldid -SConfig/grupo.entitlements "$pacote/$exe"
+          done
+
+          # Versão completa, com o app do Apple Watch
+          zip -qry MeuCaixa-com-Watch.ipa Payload
+
+          # Versão só para iPhone (com o widget), sem o app do relógio
+          rm -rf Payload/MeuCaixa.app/Watch
+          zip -qry MeuCaixa.ipa Payload
 
       - uses: actions/upload-artifact@v4
         with:
           name: MeuCaixa-ipa
-          path: MeuCaixa.ipa
+          path: |
+            MeuCaixa.ipa
+            MeuCaixa-com-Watch.ipa
